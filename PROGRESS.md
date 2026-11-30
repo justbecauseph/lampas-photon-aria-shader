@@ -1,5 +1,47 @@
 # Photon Shader for Lampas Aria — Progress Log
 
+## Phase CL1 — Cumulus Fade Around a Camera Inside the Layer (Completed; owner feedback positive, full in-game check pending)
+
+### Scope and Acceptance Criteria
+
+- **Symptom** (in game, 2026-12-01, Overworld at Y 215–217, Voxy): brown haze over nearby terrain, a noisy cloud edge next to the camera, nearby peaks wrapped in cloud, and under an overhang a hard line at the horizon over rock a few blocks away.
+- **Cause:** the camera is inside the cumulus layer, which spans Y 183–303 at the defaults (`CLOUDS_CUMULUS_ALTITUDE` 1200, `CLOUDS_SCALE` 10). `d1` marches the cloud up to the terrain and `d4` draws it over the terrain. The owner confirmed that the haze and the line disappear with cumulus clouds off. The exact term that draws the horizon line was not identified.
+- **Owner decision:** fade the cloud near the camera instead of raising the layer.
+- **Rejected alternatives:**
+  - Raising the layer above Y 320 (altitude 2600) puts it inside the altocumulus layer (3200 m) unless that layer and the cumulus thickness also change.
+  - A first version faded density over a fixed 64 blocks at every camera height. It left peaks beyond 64 blocks inside the cloud, and the independent review showed it closed the view at 20–30 blocks.
+- **Scope:** while the camera is inside the cumulus layer, cumulus opacity in the primary march is zero within 128 blocks of the camera and returns to full at 384 blocks. The effect fades in over the 24 blocks below the layer and out over the 24 blocks above it. Overworld only. Aria, the other cloud layers, cloud shadows and the light and ambient marches are unchanged.
+- **Also in scope** (found by the review): aurora and noctilucent clouds are no longer added on terrain pixels of the clouds buffer.
+- **Acceptance:**
+  - At the Y 215–217 positions: no haze on terrain within 128 blocks, no horizon line under the overhang, no noisy cloud edge next to the camera.
+  - With the camera more than 24 blocks below the layer base or above its top, the clouds look unchanged.
+  - Climbing or flying through the layer has no hard shell or pop around the camera.
+  - Validators, `validate_compile.py --baseline HEAD` and `git diff --check` pass.
+- **Known limits:**
+  - Cloud shadows still fall on terrain under cloud that the fade hides, because the cloud shadow map is unchanged.
+  - Cloud beyond 384 blocks still closes off the horizontal view from inside the layer.
+
+### Implementation
+
+- **`include/sky/clouds/constants.glsl`:** new `clouds_cumulus_near_fade_start` (128 blocks), `clouds_cumulus_near_fade_end` (384 blocks) and `clouds_cumulus_near_fade_margin` (24 blocks), each times `CLOUDS_SCALE`. The margin is at most 360 m at scale 15, below the lowest allowed cumulus altitude (400 m), so the sky map, which views from sea level, is never affected.
+- **`include/sky/clouds/cumulus.glsl`, `draw_cumulus_clouds`:**
+  - `near_fade` is 1 while the camera radius is inside the layer and falls to 0 over the margin on either side. Under `WORLD_ARIA` it is a constant 0.
+  - Each primary sample gets `near_opacity = 1 - near_fade * smoothstep(end, start, distance(air_viewer_pos, ray_pos))`. Samples with zero opacity are skipped.
+  - `near_opacity` multiplies only the step optical depth and the apparent-distance weights. The scattering function still gets the full density, so a thinned sample isn't lit like a dark cloud edge (review finding 1).
+  - `clouds_cumulus_density` is unchanged, so cloud shadows and the light and ambient optical-depth marches see the full cloud.
+- **`program/d1_clouds.fsh` and `include/sky/clouds.glsl`:** the aurora add and the noctilucent block run only when `distance_to_terrain < 0.0` (review finding 2). The sky map passes -1, and blocks containing any sky pixel already use -1.
+- **`tools/validate_perf1.py`:** the four cumulus edits are registered in `LATER_PHASE_EDITS` so the Overworld-parity check compares against the baseline with this change applied.
+
+### Validation
+
+- **Independent review** (reviewer subagent, on the first 64-block version): two confirmed defects, both addressed above. Its remaining concerns were about the 64-block version or are listed under known limits. The final version was not re-reviewed.
+- **`validate_wrappers.py`:** 118 files, 23 properties, pass.
+- **`validate_profiles.py`:** 5 profiles, pass.
+- **`validate_perf1.py`:** 37 checks, pass.
+- **`validate_compile.py --baseline HEAD`:** 4,616 variants, 0 regressions. An intermediate state failed 34 Aria variants (constants defined only in the non-Aria branch) and was fixed before this run. `--extended` was not run: the change is in code the default profiles compile.
+- **`git diff --check`:** passes.
+- **In game (owner, 2026-12-01, dev pack):** "this is better" from a peak inside the layer, on the version before the review fixes; a later screenshot from Y 445 shows the deck from above. Not checked: the overhang position, the climb through the layer base, night with aurora, and the review fixes themselves.
+
 ## Release v1.2.1 (2026-11-07)
 
 - **Contents:** the owner requested a release after confirming B3.6.1 in game. It covers everything since v1.1.2: PERF5, FIX1, the compile validator, B3.6, FIX1.8 and B3.6.1.

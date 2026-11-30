@@ -34,6 +34,53 @@ PERF5_EMPTY_CLOUD_LAYER = (
     "    // Get main light color for this layer\n",
 )
 
+# CL1: cumulus opacity fades out around a camera inside the layer (Overworld
+# only).
+CL1_NEAR_FADE_WEIGHT = (
+    "    float distance_weight_sum = 0.0;\n",
+    "    float distance_weight_sum = 0.0;\n"
+    "\n"
+    "    float near_fade =\n"
+    "        linear_step(\n"
+    "            clouds_cumulus_radius - clouds_cumulus_near_fade_margin,\n"
+    "            clouds_cumulus_radius,\n"
+    "            r\n"
+    "        ) *\n"
+    "        linear_step(\n"
+    "            clouds_cumulus_top_radius + clouds_cumulus_near_fade_margin,\n"
+    "            clouds_cumulus_top_radius,\n"
+    "            r\n"
+    "        );\n",
+)
+CL1_NEAR_OPACITY = (
+    "        // Fade away in the distance to hide the max ray length cutoff\n",
+    "        float near_opacity = 1.0 -\n"
+    "            near_fade *\n"
+    "                smoothstep(\n"
+    "                    clouds_cumulus_near_fade_end,\n"
+    "                    clouds_cumulus_near_fade_start,\n"
+    "                    distance(air_viewer_pos, ray_pos)\n"
+    "                );\n"
+    "\n"
+    "        if (near_opacity < eps) {\n"
+    "            continue;\n"
+    "        }\n"
+    "\n"
+    "        // Fade away in the distance to hide the max ray length cutoff\n",
+)
+CL1_OPTICAL_DEPTH = (
+    "        float step_optical_depth =\n"
+    "            density * clouds_params.l0_extinction_coeff * step_length;\n",
+    "        float step_optical_depth = density * near_opacity *\n"
+    "            clouds_params.l0_extinction_coeff * step_length;\n",
+)
+CL1_DISTANCE_WEIGHTS = (
+    "        distance_sum += distance_to_sample * density;\n"
+    "        distance_weight_sum += density;\n",
+    "        distance_sum += distance_to_sample * density * near_opacity;\n"
+    "        distance_weight_sum += density * near_opacity;\n",
+)
+
 # Intentional non-Aria edits made after PERF1, applied to the baseline text
 # before the parity comparison so later phases do not mask PERF1 regressions.
 LATER_PHASE_EDITS = {
@@ -96,7 +143,13 @@ LATER_PHASE_EDITS = {
             "        }\n",
         ),
     ),
-    Path("shaders/include/sky/clouds/cumulus.glsl"): (PERF5_EMPTY_CLOUD_LAYER,),
+    Path("shaders/include/sky/clouds/cumulus.glsl"): (
+        PERF5_EMPTY_CLOUD_LAYER,
+        CL1_NEAR_FADE_WEIGHT,
+        CL1_NEAR_OPACITY,
+        CL1_OPTICAL_DEPTH,
+        CL1_DISTANCE_WEIGHTS,
+    ),
     Path("shaders/include/sky/clouds/altocumulus.glsl"): (PERF5_EMPTY_CLOUD_LAYER,),
 }
 

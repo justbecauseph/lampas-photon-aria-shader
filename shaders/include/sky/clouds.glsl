@@ -102,10 +102,13 @@ CloudsResult draw_clouds(
 #endif
 
 #ifdef CLOUDS_NOCTILUCENT
-    vec4 result_nlc =
-        draw_noctilucent_clouds(air_viewer_pos, ray_dir, clear_sky);
-    result.scattering.rgb += result_nlc.xyz * result.transmittance;
-    result.transmittance *= result_nlc.w;
+    // Sky only: the clouds buffer can be drawn over terrain
+    if (distance_to_terrain < 0.0) {
+        vec4 result_nlc =
+            draw_noctilucent_clouds(air_viewer_pos, ray_dir, clear_sky);
+        result.scattering.rgb += result_nlc.xyz * result.transmittance;
+        result.transmittance *= result_nlc.w;
+    }
 #endif
 
     return result;

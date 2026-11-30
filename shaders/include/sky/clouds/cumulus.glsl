@@ -279,6 +279,23 @@ CloudsResult draw_cumulus_clouds(
     float distance_sum = 0.0;
     float distance_weight_sum = 0.0;
 
+#ifndef WORLD_ARIA
+    // 1 while the camera is inside the layer, 0 well below or above it
+    float near_fade =
+        linear_step(
+            clouds_cumulus_radius - clouds_cumulus_near_fade_margin,
+            clouds_cumulus_radius,
+            r
+        ) *
+        linear_step(
+            clouds_cumulus_top_radius + clouds_cumulus_near_fade_margin,
+            clouds_cumulus_top_radius,
+            r
+        );
+#else
+    const float near_fade = 0.0;
+#endif
+
     // ------------------
     //   Lighting Setup
     // ------------------
@@ -308,6 +325,21 @@ CloudsResult draw_cumulus_clouds(
             continue;
         }
 
+        // Fade away near a camera inside the layer. Only the opacity fades:
+        // the lighting below still sees the full density, so the thinned
+        // cloud isn't lit like a dark cloud edge
+        float near_opacity = 1.0 -
+            near_fade *
+                smoothstep(
+                    clouds_cumulus_near_fade_end,
+                    clouds_cumulus_near_fade_start,
+                    distance(air_viewer_pos, ray_pos)
+                );
+
+        if (near_opacity < eps) {
+            continue;
+        }
+
         // Fade away in the distance to hide the max ray length cutoff
         float distance_to_sample = distance(ray_origin, ray_pos);
         density *=
@@ -322,8 +354,8 @@ CloudsResult draw_cumulus_clouds(
         );
 #endif
 
-        float step_optical_depth =
-            density * clouds_params.l0_extinction_coeff * step_length;
+        float step_optical_depth = density * near_opacity *
+            clouds_params.l0_extinction_coeff * step_length;
         float step_transmittance = exp(-step_optical_depth);
 
 #if defined PROGRAM_DEFERRED0
@@ -365,8 +397,8 @@ CloudsResult draw_cumulus_clouds(
         transmittance *= step_transmittance;
 
         // Update distance to cloud
-        distance_sum += distance_to_sample * density;
-        distance_weight_sum += density;
+        distance_sum += distance_to_sample * density * near_opacity;
+        distance_weight_sum += density * near_opacity;
     }
 
     // No sample had density, so scattering is 0 and transmittance is 1

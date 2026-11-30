@@ -25,6 +25,16 @@ const float clouds_cumulus_thickness =
 
 #endif
 
+// While the camera is inside the cumulus layer, cumulus density is zero within
+// the start distance and rises to full at the end distance, so terrain around
+// the camera isn't drawn inside the cloud. The effect fades in over the margin
+// below the layer and out over the margin above it. Distances are in blocks.
+// The margin stays below the lowest cumulus altitude (400 m) at every cloud
+// scale, so the sky map, which views from sea level, is never affected.
+const float clouds_cumulus_near_fade_start = 128.0 * CLOUDS_SCALE;
+const float clouds_cumulus_near_fade_end = 384.0 * CLOUDS_SCALE;
+const float clouds_cumulus_near_fade_margin = 24.0 * CLOUDS_SCALE;
+
 const float clouds_cumulus_top_radius =
     clouds_cumulus_radius + clouds_cumulus_thickness;
 
