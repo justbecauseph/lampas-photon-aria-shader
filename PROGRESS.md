@@ -1,6 +1,6 @@
 # Photon Shader for Lampas Aria — Progress Log
 
-## Phase CL1 — Cumulus Fade Around a Camera Inside the Layer (Completed; owner feedback positive, full in-game check pending)
+## Phase CL1 — Cumulus Fade Around a Camera Inside the Layer (Completed)
 
 ### Scope and Acceptance Criteria
 
@@ -40,7 +40,8 @@
 - **`validate_perf1.py`:** 37 checks, pass.
 - **`validate_compile.py --baseline HEAD`:** 4,616 variants, 0 regressions. An intermediate state failed 34 Aria variants (constants defined only in the non-Aria branch) and was fixed before this run. `--extended` was not run: the change is in code the default profiles compile.
 - **`git diff --check`:** passes.
-- **In game (owner, 2026-12-01, dev pack):** "this is better" from a peak inside the layer, on the version before the review fixes; a later screenshot from Y 445 shows the deck from above. Not checked: the overhang position, the climb through the layer base, night with aurora, and the review fixes themselves.
+- **In game (owner, 2026-12-01, dev pack):** "this is better" from a peak inside the layer, on the version before the review fixes; a later screenshot from Y 445 shows the deck from above.
+- **In game (owner, 2026-12-01, pushed version `6ca7070` after reload):** "looks right". The owner did not report on the overhang position, the climb through the layer base or a night with aurora individually.
 
 ## Release v1.2.1 (2026-11-07)
 
